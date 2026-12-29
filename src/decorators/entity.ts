@@ -1,43 +1,24 @@
 import type { TConstructor } from "../ultils";
-import type { TMetadata as TInstanceOfMetadata } from "./instanceOf";
-import type { TMetadata as TZodSchemaMetadata } from "./zodSchema";
 
 import { Keys } from "../constants";
+import { defineMetadata, ensureMetadataRecord } from "../ultils/metadata";
 
 export const entityKey = Symbol.for("__bool:entity__");
 
+/**
+ * Declares that a class is an entity.
+ * The class also gets the schemas and relations which its parent classes declare.
+ * @template T type of the class
+ * @returns class decorator
+ */
 export const Entity =
     <T extends TConstructor<Object>>() =>
     (target: T, context?: ClassDecoratorContext) => {
-        Reflect.defineMetadata(entityKey, undefined, target);
+        defineMetadata(entityKey, undefined, target);
 
-        // Zod
-        const zodMetadata: TZodSchemaMetadata = {
-            ...(Reflect.getOwnMetadata(Keys.zodSchema, Object.getPrototypeOf(target)) || undefined),
-            ...(Reflect.getOwnMetadata(Keys.zodSchema, target) || undefined)
-        };
-
-        Reflect.defineMetadata(Keys.zodSchema, zodMetadata, target);
-
-        // Instance of
-        const instanceOfMetadata: TInstanceOfMetadata<T> = {
-            ...(Reflect.getOwnMetadata(
-                Keys.instanceOf,
-                Object.getPrototypeOf(target.constructor)
-            ) || undefined),
-            ...(Reflect.getOwnMetadata(Keys.instanceOf, target) || undefined)
-        };
-
-        Reflect.defineMetadata(Keys.instanceOf, instanceOfMetadata, target);
-
-        // Array of
-        const arrayOfMetadata: TInstanceOfMetadata<T> = {
-            ...(Reflect.getOwnMetadata(Keys.arrayOf, Object.getPrototypeOf(target.constructor)) ||
-                undefined),
-            ...(Reflect.getOwnMetadata(Keys.arrayOf, target) || undefined)
-        };
-
-        Reflect.defineMetadata(Keys.arrayOf, arrayOfMetadata, target);
+        for (const key of [Keys.zodSchema, Keys.instanceOf, Keys.arrayOf]) {
+            ensureMetadataRecord(key, target);
+        }
 
         return target;
     };

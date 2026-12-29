@@ -4,19 +4,29 @@
         "url": "https://github.com/BoolTS/entities/issues"
     },
     "dependencies": {
-        "prettier": "^3.8.1",
         "reflect-metadata": "^0.2.2"
     },
     "devDependencies": {
-        "@types/bun": "latest",
-        "typescript": "^5.9.3"
+        "@types/bun": "^1.5.0",
+        "prettier": "^3.10.3",
+        "typescript": "^7.1.2"
     },
     "homepage": "https://github.com/BoolTS/entities#readme",
     "license": "MIT",
-    "main": "dist/index.js",
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.mjs",
+            "require": "./dist/index.cjs"
+        },
+        "./package.json": "./package.json"
+    },
     "name": "@bool-ts/entities",
     "peerDependencies": {
-        "zod": "^4.3.6"
+        "zod": "^4.6.7"
     },
     "repository": {
         "type": "git",
@@ -25,7 +35,7 @@
     "scripts": {
         "build": "tsc --noEmit && bun run ./app.build.ts && tsc --emitDeclarationOnly",
         "format": "prettier \"./src/**/*.ts\" --write",
-        "test": "bun ./__test/index.ts"
+        "test": "bun ./__test/index.ts && bun test ./__test"
     },
-    "version": "1.6.1"
+    "version": "2.0.0"
 }

@@ -9,6 +9,7 @@ export { Number } from "./number";
 export { ZodSchema } from "./zodSchema";
 export { ZodShape } from "./zodShape";
 
+export type { TOptions as TArrayOfOptions } from "./arrayOf";
 export type {
     TMetadata as TInstanceOfMetadata,
     TOptions as TInstanceOfOptions

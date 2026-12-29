@@ -1,4 +1,4 @@
-import * as Zod from "zod/v4";
+import * as Zod from "zod";
 
 import { Entity, InstanceOf, ZodSchema } from "@src";
 import { BaseEntity } from "./entity";

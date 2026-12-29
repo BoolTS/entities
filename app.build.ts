@@ -1,3 +1,5 @@
+import type { BuildConfig } from "bun";
+
 import { build } from "bun";
 import { rm } from "node:fs/promises";
 
@@ -6,15 +8,18 @@ import { rm } from "node:fs/promises";
 
     await rm(`${currentDir}/dist`, { recursive: true, force: true });
 
-    await build({
+    const commonConfig: BuildConfig = {
         entrypoints: [`${currentDir}/src/index.ts`],
         root: `${currentDir}/src`,
         outdir: `${currentDir}/dist`,
-        publicPath: "../",
         sourcemap: "external",
-        target: "bun",
-        format: "esm",
+        target: "node",
         packages: "external",
         minify: true
-    });
+    };
+
+    await Promise.all([
+        build({ ...commonConfig, format: "esm", naming: "[name].mjs" }),
+        build({ ...commonConfig, format: "cjs", naming: "[name].cjs" })
+    ]);
 })();

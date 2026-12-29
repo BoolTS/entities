@@ -1,90 +1,31 @@
-import type { ZodCoercedNumber, ZodNullable, ZodOptional, ZodType } from "zod/v4";
+import type { ZodType } from "zod";
+import type { TNumericOptions } from "./@options";
 
-import { coerce, int } from "zod/v4";
+import { coerce, int } from "zod";
 import { metadataRegister } from "./@common";
+import { applyLimits, applyModifiers } from "./@options";
 
 export type TMetadata = Record<string | symbol, ZodType>;
 
-export type TOptions = {
-    coerce: boolean;
-    nullable?: boolean;
-    optional?: boolean;
-    multipleOf?: number;
-    gt?: number;
-    gte?: number;
-    lt?: number;
-    lte?: number;
-    positive?: boolean;
-    nonnegative?: boolean;
-    negative?: boolean;
-    nonpositive?: boolean;
-};
+export type TOptions = TNumericOptions<number>;
 
-export const Int = <T extends Object>(
-    {
-        coerce: isCoerce,
-        nullable,
-        optional,
-        multipleOf,
-        gt,
-        gte,
-        lt,
-        lte,
-        positive,
-        nonnegative,
-        negative,
-        nonpositive
-    }: TOptions = { coerce: false }
-) => {
-    let convertedSchema:
-        | ZodCoercedNumber
-        | ZodNullable<ZodCoercedNumber>
-        | ZodOptional<ZodCoercedNumber>
-        | ZodOptional<ZodNullable<ZodCoercedNumber>> = !isCoerce ? coerce.number().int() : int();
+/**
+ * Validates a property as a safe integer.
+ * Coercion follows Zod: null and empty text become 0, unless nullable keeps null.
+ * @template T type of the class which owns the property
+ * @param options limits, nullable and optional flags, and default value of the property
+ * @param options.coerce true to convert other types first, false by default
+ * @param options.message error message of the property, the default ones of Zod are used when it is omitted
+ * @returns property decorator
+ */
+export const Int = <T extends Object>({
+    coerce: isCoerce = false,
+    message,
+    ...options
+}: TOptions = {}) => {
+    const schema = isCoerce ? coerce.number(message).int(message) : int(message);
 
-    if (typeof multipleOf === "number") {
-        convertedSchema = convertedSchema.multipleOf(multipleOf);
-    }
-
-    if (typeof lte === "number") {
-        convertedSchema = convertedSchema.lte(lte);
-    }
-
-    if (typeof gte === "number") {
-        convertedSchema = convertedSchema.gte(gte);
-    }
-
-    if (typeof lt === "number") {
-        convertedSchema = convertedSchema.lt(lt);
-    }
-
-    if (typeof gt === "number") {
-        convertedSchema = convertedSchema.gt(gt);
-    }
-
-    if (typeof positive === "boolean" && positive) {
-        convertedSchema = convertedSchema.positive();
-    }
-
-    if (typeof nonpositive === "boolean" && nonpositive) {
-        convertedSchema = convertedSchema.nonpositive();
-    }
-
-    if (typeof negative === "boolean" && negative) {
-        convertedSchema = convertedSchema.negative();
-    }
-
-    if (typeof nonnegative === "boolean" && nonnegative) {
-        convertedSchema = convertedSchema.nonnegative();
-    }
-
-    if (nullable) {
-        convertedSchema = convertedSchema.nullable();
-    }
-
-    if (optional) {
-        convertedSchema = convertedSchema.optional();
-    }
-
-    return metadataRegister<T>(convertedSchema);
+    return metadataRegister<T>(
+        applyModifiers(applyLimits<number, typeof schema>(schema, options, message), options)
+    );
 };

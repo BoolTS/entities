@@ -1,9 +1,7 @@
-import type { ZodType } from "zod/v4";
 import type { TInstanceOfOptions } from "../decorators";
 import type { TConstructor } from "../ultils";
 
-import { entityKey } from "../decorators/entity";
-import { generateSchema } from "../ultils";
+import { createParser } from "./@common";
 
 type TInfer<
     TExtendOptions extends TInstanceOfOptions,
@@ -18,65 +16,20 @@ type TInfer<
         ? TReturnType[] | undefined
         : TReturnType[];
 
-const zodSchemaMapper = new Map<
-    TConstructor<any>,
-    Readonly<{
-        optional: boolean;
-        nullable: boolean;
-        schema: ZodType;
-    }>[]
->();
+const parse = createParser(true);
 
+/**
+ * Validates data and converts it to an array of instances of an entity.
+ * Throws an `EntityValidationError` when the data is invalid.
+ * @template TInstance type of the entity
+ * @template TExtendOptions type of the options
+ * @param data data to validate
+ * @param target entity class, which must have the `Entity` decorator
+ * @param options nullable and optional flags of the data
+ * @returns an array of instances of the entity, or null and undefined when the options allow them
+ */
 export const arrayOf = <TInstance extends Object, TExtendOptions extends TInstanceOfOptions>(
     data: unknown,
     target: TConstructor<TInstance>,
     options?: TExtendOptions
-): TInfer<TExtendOptions, TInstance> => {
-    if (!Reflect.getOwnMetadataKeys(target).includes(entityKey)) {
-        throw Error("The constructor has not registered the entity metadata.");
-    }
-
-    const convertedOptions: Required<TInstanceOfOptions> = {
-        optional: options?.optional || false,
-        nullable: options?.nullable || false
-    };
-
-    const cachedSchemas = zodSchemaMapper.get(target);
-    const cachedIndex = !cachedSchemas
-        ? -1
-        : cachedSchemas.findIndex(
-              (schema) =>
-                  schema.optional === convertedOptions.optional &&
-                  schema.nullable === convertedOptions.nullable
-          );
-    const mainSchema =
-        !cachedSchemas || cachedIndex < 0
-            ? generateSchema(target, convertedOptions, true)
-            : cachedSchemas[cachedIndex].schema;
-
-    if (!cachedSchemas) {
-        zodSchemaMapper.set(target, [
-            Object.freeze({
-                ...convertedOptions,
-                schema: mainSchema
-            })
-        ]);
-    } else if (cachedIndex < 0) {
-        cachedSchemas.push(
-            Object.freeze({
-                ...convertedOptions,
-                schema: mainSchema
-            })
-        );
-
-        zodSchemaMapper.set(target, cachedSchemas);
-    }
-
-    const validation = mainSchema.safeParse(data);
-
-    if (!validation.success) {
-        throw validation.error.issues;
-    }
-
-    return validation.data as TInfer<TExtendOptions, TInstance>;
-};
+) => parse(data, target, options) as TInfer<TExtendOptions, TInstance>;
